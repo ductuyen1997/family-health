@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head><title>Appointments · Family Health</title></head>
+<body>
+<main>
+  <div th:replace="~{fragments :: memberHeader(${member}, ${tab})}"></div>
+  <div class="grid two-one">
+    <section class="card">
+      <h2>Appointments</h2>
+      <p class="muted" th:if="${items.isEmpty()}">No appointments recorded.</p>
+      <table class="table" th:unless="${items.isEmpty()}">
+        <thead><tr><th>When</th><th>Doctor</th><th>Where</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+        <tr th:each="a : ${items}">
+          <td><strong th:text="${#temporals.format(a.scheduledAt, 'EEE d MMM yyyy, HH:mm')}"></strong></td>
+          <td><span th:text="${a.doctorName}"></span><div class="muted small" th:text="${a.specialty}"></div>
+            <div class="muted small" th:if="${a.notes}" th:text="${a.notes}"></div></td>
+          <td class="small" th:text="${a.location}"></td>
+          <td><span class="badge" th:classappend="${a.status == 'SCHEDULED'} ? info : (${a.status == 'COMPLETED'} ? ok : '')"
+                    th:text="${a.status}"></span>
+            <div class="small" th:if="${a.remindersEnabled and a.status == 'SCHEDULED'}">⏰ 24h before</div></td>
+          <td class="actions-cell">
+            <a th:href="@{/members/{mid}/appointments(mid=${member.id},edit=${a.id})}">Edit</a>
+            <form method="post" th:action="@{/members/{mid}/appointments/{id}/delete(mid=${member.id},id=${a.id})}"
+                  onsubmit="return confirm('Delete this appointment?')"><button class="btn-link danger">Delete</button></form>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2 th:text="${form.id == null} ? 'Add appointment' : 'Edit appointment'"></h2>
+      <form method="post" th:action="@{/members/{id}/appointments(id=${member.id})}" th:object="${form}" class="stack">
+        <input type="hidden" th:field="*{id}">
+        <label>Doctor * <input th:field="*{doctorName}" required></label>
+        <label>Specialty <input th:field="*{specialty}" placeholder="Pediatrics"></label>
+        <label>Date & time * <input type="datetime-local" th:field="*{scheduledAt}" required></label>
+        <label>Location <input th:field="*{location}"></label>
+        <label>Status
+          <select th:field="*{status}">
+            <option value="SCHEDULED">Scheduled</option><option value="COMPLETED">Completed</option><option value="CANCELLED">Cancelled</option>
+          </select></label>
+        <label class="check"><input type="checkbox" th:field="*{remindersEnabled}"> Email me a reminder 24 hours before</label>
+        <label>Notes <textarea th:field="*{notes}" rows="2"></textarea></label>
+        <div class="actions">
+          <button type="submit" class="btn">Save</button>
+          <a class="btn secondary" th:if="${form.id != null}" th:href="@{/members/{id}/appointments(id=${member.id})}">Cancel</a>
+        </div>
+      </form>
+    </section>
+  </div>
+</main>
+</body>
+</html>

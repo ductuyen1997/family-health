@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="memberHeader(member, tab)">
+  <div class="member-header">
+    <div class="avatar large" th:text="${member.initials}">AN</div>
+    <div class="grow">
+      <h1 th:text="${member.fullName}">Name</h1>
+      <div class="muted">
+        <span th:text="${#strings.capitalize(#strings.toLowerCase(member.relationship))}">Self</span>
+        <span th:if="${member.age != null}" th:text="|· ${member.age} years|"></span>
+        <span th:if="${member.bloodType}" th:text="|· Blood type ${member.bloodType}|"></span>
+      </div>
+      <div class="allergy" th:if="${!#strings.isEmpty(member.allergies)}" th:text="|⚠ Allergies: ${member.allergies}|"></div>
+    </div>
+    <a class="btn secondary" th:href="@{/members/{id}/edit(id=${member.id})}">Edit profile</a>
+  </div>
+  <nav class="tabs">
+    <a th:classappend="${tab == 'overview'} ? active" th:href="@{/members/{id}(id=${member.id})}">Overview</a>
+    <a th:classappend="${tab == 'metrics'} ? active" th:href="@{/members/{id}/metrics(id=${member.id})}">Health metrics</a>
+    <a th:classappend="${tab == 'medications'} ? active" th:href="@{/members/{id}/medications(id=${member.id})}">Medications</a>
+    <a th:classappend="${tab == 'appointments'} ? active" th:href="@{/members/{id}/appointments(id=${member.id})}">Appointments</a>
+    <a th:classappend="${tab == 'vaccinations'} ? active" th:href="@{/members/{id}/vaccinations(id=${member.id})}">Vaccinations</a>
+  </nav>
+</div>
+</body>
+</html>

@@ -1,0 +1,33 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    loadbalancer:
+      cache:
+        ttl: 5s
+    gateway:
+      server:
+        webflux:
+          # Pass the browser's Host header to web-app so its redirects (e.g. to /login) point at the gateway.
+          default-filters:
+            - PreserveHostHeader
+          # Only the web app is public. It handles login and ownership checks, then calls the
+          # internal services (member, health-record, user, notification, ai-chat), which are NOT exposed.
+          routes:
+            - id: web-app
+              uri: lb://web-app
+              predicates:
+                - Path=/**
+
+eureka:
+  instance:
+    prefer-ip-address: true
+  client:
+    # Register and refresh quickly so services find each other ~5s after startup (defaults: 40s / 30s)
+    initial-instance-info-replication-interval-seconds: 5
+    registry-fetch-interval-seconds: 5
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}

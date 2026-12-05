@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head><title>Medications · Family Health</title></head>
+<body>
+<main>
+  <div th:replace="~{fragments :: memberHeader(${member}, ${tab})}"></div>
+  <div class="grid two-one">
+    <section class="card">
+      <h2>Medications</h2>
+      <p class="muted" th:if="${items.isEmpty()}">No medications recorded.</p>
+      <table class="table" th:unless="${items.isEmpty()}">
+        <thead><tr><th>Medication</th><th>Schedule</th><th>Period</th><th>Reminders</th><th></th></tr></thead>
+        <tbody>
+        <tr th:each="m : ${items}" th:classappend="${!m.active} ? faded">
+          <td><strong th:text="${m.name}"></strong> <span class="muted" th:text="${m.dosage}"></span>
+            <div class="muted small" th:if="${m.prescribedBy}" th:text="|by ${m.prescribedBy}|"></div></td>
+          <td th:text="${m.frequency}"></td>
+          <td class="small">
+            <span th:text="${m.startDate != null} ? ${#temporals.format(m.startDate, 'd MMM yyyy')} : '?'"></span> →
+            <span th:text="${m.endDate != null} ? ${#temporals.format(m.endDate, 'd MMM yyyy')} : 'ongoing'"></span>
+            <span class="badge" th:classappend="${m.active} ? ok" th:text="${m.active} ? 'Active' : 'Ended'"></span></td>
+          <td class="small" th:text="${m.remindersEnabled} ? '⏰ ' + ${m.reminderTimes} : '—'"></td>
+          <td class="actions-cell">
+            <a th:href="@{/members/{mid}/medications(mid=${member.id},edit=${m.id})}">Edit</a>
+            <form method="post" th:action="@{/members/{mid}/medications/{id}/delete(mid=${member.id},id=${m.id})}"
+                  onsubmit="return confirm('Delete this medication?')"><button class="btn-link danger">Delete</button></form>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2 th:text="${form.id == null} ? 'Add medication' : 'Edit medication'"></h2>
+      <form method="post" th:action="@{/members/{id}/medications(id=${member.id})}" th:object="${form}" class="stack">
+        <input type="hidden" th:field="*{id}">
+        <label>Name * <input th:field="*{name}" required></label>
+        <div class="row">
+          <label>Dosage <input th:field="*{dosage}" placeholder="10 mg"></label>
+          <label>Frequency <input th:field="*{frequency}" placeholder="twice daily"></label>
+        </div>
+        <div class="row">
+          <label>Start <input type="date" th:field="*{startDate}"></label>
+          <label>End <input type="date" th:field="*{endDate}"></label>
+        </div>
+        <label>Prescribed by <input th:field="*{prescribedBy}"></label>
+        <label class="check"><input type="checkbox" th:field="*{remindersEnabled}"> Email me reminders</label>
+        <label>Reminder times <input th:field="*{reminderTimes}" placeholder="08:00,20:00"
+                                     pattern="^$|^([01]\d|2[0-3]):[0-5]\d(\s*,\s*([01]\d|2[0-3]):[0-5]\d)*$">
+          <small class="muted">24-hour times, comma separated</small></label>
+        <label>Notes <textarea th:field="*{notes}" rows="2"></textarea></label>
+        <div class="actions">
+          <button type="submit" class="btn">Save</button>
+          <a class="btn secondary" th:if="${form.id != null}" th:href="@{/members/{id}/medications(id=${member.id})}">Cancel</a>
+        </div>
+      </form>
+    </section>
+  </div>
+</main>
+</body>
+</html>

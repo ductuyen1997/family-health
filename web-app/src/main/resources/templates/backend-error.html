@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head><title>Something went wrong · Family Health</title></head>
+<body>
+<main>
+  <div class="card empty">
+    <h1>Something went wrong</h1>
+    <p th:text="${message}">A service is unavailable.</p>
+    <a class="btn" th:href="@{/}">Back to dashboard</a>
+  </div>
+</main>
+</body>
+</html>

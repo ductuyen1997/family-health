@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head><title>Create account · Family Health</title></head>
+<body>
+<main class="auth">
+  <div class="card auth-card">
+    <h1>Create your account</h1>
+    <form th:action="@{/register}" th:object="${form}" method="post" class="stack">
+      <div class="flash error" th:if="${#fields.hasGlobalErrors()}" th:each="e : ${#fields.globalErrors()}" th:text="${e}"></div>
+      <label>Your name <input th:field="*{fullName}" required maxlength="100">
+        <small class="field-error" th:errors="*{fullName}"></small></label>
+      <label>Email <input type="email" th:field="*{email}" required autocomplete="username">
+        <small class="field-error" th:errors="*{email}"></small></label>
+      <label>Password <input type="password" th:field="*{password}" required minlength="8" autocomplete="new-password">
+        <small class="field-error" th:errors="*{password}"></small></label>
+      <label>Confirm password <input type="password" th:field="*{confirmPassword}" required autocomplete="new-password">
+        <small class="field-error" th:errors="*{confirmPassword}"></small></label>
+      <button type="submit" class="btn">Create account</button>
+    </form>
+    <p class="muted center">Already registered? <a th:href="@{/login}">Sign in</a></p>
+  </div>
+</main>
+</body>
+</html>

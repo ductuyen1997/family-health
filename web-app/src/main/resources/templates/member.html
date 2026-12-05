@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head><title>Member · Family Health</title></head>
+<body>
+<main>
+  <div th:replace="~{fragments :: memberHeader(${member}, ${tab})}"></div>
+
+  <div class="grid tiles">
+    <a class="card tile" th:each="t : ${metricTypes}" th:with="m=${latest.get(t.name)}"
+       th:href="@{/members/{id}/metrics(id=${member.id},type=${t.name})}">
+      <div class="tile-label" th:text="|${t.icon} ${t.label}|"></div>
+      <div class="tile-value" th:text="${m != null} ? ${m.display} : '—'"></div>
+      <div class="muted small" th:if="${m != null}">
+        <span th:text="${#temporals.format(m.measuredAt, 'd MMM HH:mm')}"></span>
+        <span th:if="${m.source == 'WEARABLE'}" th:text="|· ⌚ ${m.deviceName != null ? m.deviceName : 'wearable'}|"></span>
+      </div>
+      <div class="muted small" th:if="${m == null}">No readings yet</div>
+    </a>
+  </div>
+
+  <div class="grid three">
+    <section class="card">
+      <h2>💊 Current medications</h2>
+      <p class="muted" th:if="${medications.isEmpty()}">None.</p>
+      <ul class="list">
+        <li th:each="med : ${medications}"><strong th:text="${med.name}"></strong>
+          <span class="muted" th:text="|${med.dosage ?: ''} ${med.frequency ?: ''}|"></span>
+          <span th:if="${med.remindersEnabled}" class="small" th:text="|⏰ ${med.reminderTimes}|"></span></li>
+      </ul>
+      <a th:href="@{/members/{id}/medications(id=${member.id})}">Manage →</a>
+    </section>
+    <section class="card">
+      <h2>📅 Upcoming appointments</h2>
+      <p class="muted" th:if="${appointments.isEmpty()}">None scheduled.</p>
+      <ul class="list">
+        <li th:each="a : ${appointments}"><strong th:text="${#temporals.format(a.scheduledAt, 'EEE d MMM, HH:mm')}"></strong>
+          <div th:text="|${a.doctorName}${a.specialty != null ? ' · ' + a.specialty : ''}|"></div></li>
+      </ul>
+      <a th:href="@{/members/{id}/appointments(id=${member.id})}">Manage →</a>
+    </section>
+    <section class="card">
+      <h2>💉 Pending vaccinations</h2>
+      <p class="muted" th:if="${vaccines.isEmpty()}">None pending.</p>
+      <ul class="list">
+        <li th:each="v : ${vaccines}">
+          <span class="badge" th:classappend="${v.status == 'OVERDUE'} ? danger : warn" th:text="${v.status}"></span>
+          <strong th:text="${v.vaccineName}"></strong>
+          <span class="muted" th:if="${v.dueDate}" th:text="|due ${#temporals.format(v.dueDate, 'd MMM yyyy')}|"></span></li>
+      </ul>
+      <a th:href="@{/members/{id}/vaccinations(id=${member.id})}">Manage →</a>
+    </section>
+  </div>
+
+  <section class="card" th:if="${!#strings.isEmpty(member.notes)}">
+    <h2>Notes</h2>
+    <p class="pre" th:text="${member.notes}"></p>
+  </section>
+</main>
+</body>
+</html>

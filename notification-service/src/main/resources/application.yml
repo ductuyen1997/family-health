@@ -1,0 +1,43 @@
+server:
+  port: 8085
+
+spring:
+  application:
+    name: notification-service
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/notifications}
+    username: ${DB_USER:familyhealth}
+    password: ${DB_PASSWORD:familyhealth}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  mail:
+    # Defaults point at Mailpit (local test inbox, see docker-compose). For Gmail use host smtp.gmail.com,
+    # port 587, MAIL_SMTP_AUTH=true, MAIL_STARTTLS=true and an App Password.
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${MAIL_SMTP_AUTH:false}
+      mail.smtp.starttls.enable: ${MAIL_STARTTLS:false}
+      mail.smtp.connectiontimeout: 10000
+      mail.smtp.timeout: 10000
+
+app:
+  base-url: ${APP_BASE_URL:http://localhost:8080}
+  # Time zone that medication reminder times are interpreted in (default: server time zone)
+  timezone: ${APP_TIMEZONE:}
+  mail:
+    from: ${MAIL_FROM:Family Health <no-reply@familyhealth.local>}
+
+eureka:
+  instance:
+    prefer-ip-address: true
+  client:
+    # Register and refresh quickly so services find each other ~5s after startup (defaults: 40s / 30s)
+    initial-instance-info-replication-interval-seconds: 5
+    registry-fetch-interval-seconds: 5
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}

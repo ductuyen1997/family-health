@@ -1,0 +1,4 @@
+CREATE DATABASE members;
+CREATE DATABASE health_records;
+CREATE DATABASE users;
+CREATE DATABASE notifications;

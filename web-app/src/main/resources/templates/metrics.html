@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head><title>Health metrics · Family Health</title></head>
+<body>
+<main>
+  <div th:replace="~{fragments :: memberHeader(${member}, ${tab})}"></div>
+
+  <div class="pills">
+    <a th:each="t : ${metricTypes}" th:classappend="${t == type} ? active"
+       th:href="@{/members/{id}/metrics(id=${member.id},type=${t.name},days=${days})}" th:text="|${t.icon} ${t.label}|"></a>
+  </div>
+
+  <div class="grid two-one">
+    <section class="card">
+      <div class="page-head">
+        <h2 th:text="|${type.label} (${type.unit})|">Weight</h2>
+        <div class="range">
+          <a th:each="d : ${ {7, 30, 90, 365} }" th:classappend="${d == days} ? active"
+             th:href="@{/members/{id}/metrics(id=${member.id},type=${type.name},days=${d})}"
+             th:text="${d == 365} ? '1y' : ${d} + 'd'"></a>
+        </div>
+      </div>
+      <div class="stats" th:if="${stats != null}">
+        <div><span class="muted small">Min</span><strong th:text="${stats.min}"></strong></div>
+        <div><span class="muted small">Average</span><strong th:text="${stats.avg}"></strong></div>
+        <div><span class="muted small">Max</span><strong th:text="${stats.max}"></strong></div>
+        <div><span class="muted small">Readings</span><strong th:text="${readings.size()}"></strong></div>
+      </div>
+      <p class="muted" th:if="${readings.isEmpty()}">No readings in this period. Add one on the right, import a CSV, or connect a wearable in Settings.</p>
+      <div class="chart-box" th:unless="${readings.isEmpty()}"><canvas id="chart"></canvas></div>
+    </section>
+
+    <section class="card">
+      <h2>Add reading</h2>
+      <form method="post" th:action="@{/members/{id}/metrics(id=${member.id})}" th:object="${form}" class="stack">
+        <input type="hidden" th:field="*{type}">
+        <div class="row">
+          <label><span th:text="${type.name == 'BLOOD_PRESSURE'} ? 'Systolic' : 'Value (' + ${type.unit} + ')'">Value</span>
+            <input type="number" th:field="*{value}" th:step="${type.step}" min="0" required></label>
+          <label th:if="${type.name == 'BLOOD_PRESSURE'}">Diastolic
+            <input type="number" th:field="*{value2}" step="1" min="0" required></label>
+        </div>
+        <label>Unit <input th:field="*{unit}"></label>
+        <label>Measured at <input type="datetime-local" th:field="*{measuredAt}" required></label>
+        <label>Notes <input th:field="*{notes}" placeholder="optional"></label>
+        <button type="submit" class="btn">Save reading</button>
+      </form>
+    </section>
+  </div>
+
+  <section class="card" th:unless="${readings.isEmpty()}">
+    <h2>Readings</h2>
+    <table class="table">
+      <thead><tr><th>When</th><th>Reading</th><th>Source</th><th>Notes</th><th></th></tr></thead>
+      <tbody>
+      <tr th:each="r : ${readings}">
+        <td th:text="${#temporals.format(r.measuredAt, 'EEE d MMM yyyy, HH:mm')}"></td>
+        <td><strong th:text="${r.display}"></strong></td>
+        <td><span class="badge" th:classappend="${r.source == 'WEARABLE'} ? info"
+                  th:text="${r.source == 'WEARABLE' and r.deviceName != null} ? '⌚ ' + ${r.deviceName} : ${#strings.capitalize(#strings.toLowerCase(r.source))}"></span></td>
+        <td class="muted" th:text="${r.notes}"></td>
+        <td>
+          <form method="post" th:action="@{/members/{m}/metrics/{id}/delete(m=${member.id},id=${r.id})}"
+                onsubmit="return confirm('Delete this reading?')"><button class="btn-link danger" type="submit">Delete</button></form>
+        </td>
+      </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script th:inline="javascript">
+    const data = /*[[${chart}]]*/ {};
+    const typeName = /*[[${type.name}]]*/ 'WEIGHT';
+    const label = /*[[${type.label}]]*/ 'Value';
+    const canvas = document.getElementById('chart');
+    if (canvas && window.Chart) {
+      const bar = typeName === 'STEPS' || typeName === 'SLEEP';
+      const datasets = [{ label: typeName === 'BLOOD_PRESSURE' ? 'Systolic' : label, data: data.values,
+                          borderColor: '#2f6fde', backgroundColor: bar ? 'rgba(47,111,222,.55)' : 'rgba(47,111,222,.12)',
+                          tension: .3, fill: !bar, pointRadius: 2 }];
+      if (data.values2) {
+        datasets.push({ label: 'Diastolic', data: data.values2, borderColor: '#d9822b',
+                        backgroundColor: 'rgba(217,130,43,.12)', tension: .3, pointRadius: 2 });
+      }
+      new Chart(canvas, { type: bar ? 'bar' : 'line', data: { labels: data.labels, datasets },
+        options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+                   plugins: { legend: { display: datasets.length > 1 } },
+                   scales: { x: { ticks: { maxTicksLimit: 8 } }, y: { beginAtZero: bar } } } });
+    }
+  </script>
+</main>
+</body>
+</html>

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:fragment="page(title, content)">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:replace="${title}">Family Health</title>
+  <meta name="_csrf" th:content="${_csrf.token}">
+  <meta name="_csrf_header" th:content="${_csrf.headerName}">
+  <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<header class="topbar" sec:authorize="isAuthenticated()">
+  <a class="brand" th:href="@{/}">🏡 Family Health</a>
+  <nav class="mainnav">
+    <a th:href="@{/}">Dashboard</a>
+    <a th:href="@{/members/new}">Add member</a>
+    <a th:href="@{/import}">Import</a>
+    <a th:href="@{/chat}">AI assistant</a>
+    <a th:href="@{/settings}">Settings</a>
+  </nav>
+  <div class="account">
+    <span sec:authentication="principal.fullName">User</span>
+    <form th:action="@{/logout}" method="post"><button type="submit" class="btn-link">Sign out</button></form>
+  </div>
+</header>
+<div class="container">
+  <div class="flash success" th:if="${success}" th:text="${success}">Saved</div>
+  <div class="flash error" th:if="${error}" th:text="${error}">Error</div>
+  <main th:replace="${content}">content</main>
+</div>
+</body>
+</html>

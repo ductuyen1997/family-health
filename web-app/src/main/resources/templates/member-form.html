@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head><title>Family member · Family Health</title></head>
+<body>
+<main>
+  <h1 th:text="${member.id == null} ? 'Add family member' : 'Edit ' + ${member.fullName}">Member</h1>
+  <form class="card form-grid" method="post" th:object="${member}"
+        th:action="${member.id == null} ? @{/members} : @{/members/{id}(id=${member.id})}">
+    <label>Full name * <input th:field="*{fullName}" required maxlength="100"></label>
+    <label>Relationship *
+      <select th:field="*{relationship}" required>
+        <option value="SELF">Self</option><option value="SPOUSE">Spouse / partner</option>
+        <option value="CHILD">Child</option><option value="PARENT">Parent</option>
+        <option value="SIBLING">Sibling</option><option value="GRANDPARENT">Grandparent</option>
+        <option value="OTHER">Other</option>
+      </select></label>
+    <label>Date of birth * <input type="date" th:field="*{dateOfBirth}" required></label>
+    <label>Gender
+      <select th:field="*{gender}">
+        <option value="">—</option><option value="FEMALE">Female</option><option value="MALE">Male</option><option value="OTHER">Other</option>
+      </select></label>
+    <label>Blood type
+      <select th:field="*{bloodType}">
+        <option value="">Unknown</option>
+        <option th:each="b : ${ {'O+','O-','A+','A-','B+','B-','AB+','AB-'} }" th:value="${b}" th:text="${b}"></option>
+      </select></label>
+    <label>Allergies <input th:field="*{allergies}" placeholder="e.g. penicillin, peanuts"></label>
+    <label class="full">Notes <textarea th:field="*{notes}" rows="3" placeholder="Chronic conditions, surgeries, etc."></textarea></label>
+    <div class="full actions">
+      <button type="submit" class="btn">Save</button>
+      <a class="btn secondary" th:href="${member.id == null} ? @{/} : @{/members/{id}(id=${member.id})}">Cancel</a>
+    </div>
+  </form>
+
+  <form th:if="${member.id != null}" method="post" th:action="@{/members/{id}/delete(id=${member.id})}" class="danger-zone card"
+        onsubmit="return confirm('Delete this member and ALL their health records? This cannot be undone.')">
+    <div><strong>Delete member</strong><div class="muted small">Removes the member and all of their metrics, medications, appointments and vaccinations.</div></div>
+    <button type="submit" class="btn danger">Delete</button>
+  </form>
+</main>
+</body>
+</html>

@@ -1,0 +1,28 @@
+server:
+  port: 8086
+  # Trust X-Forwarded-* from the gateway so redirects (e.g. to /login) use the public URL
+  forward-headers-strategy: framework
+  servlet:
+    session:
+      timeout: 8h
+      cookie:
+        http-only: true
+        same-site: lax
+
+spring:
+  application:
+    name: web-app
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 5MB
+
+eureka:
+  instance:
+    prefer-ip-address: true
+  client:
+    # Register and refresh quickly so services find each other ~5s after startup (defaults: 40s / 30s)
+    initial-instance-info-replication-interval-seconds: 5
+    registry-fetch-interval-seconds: 5
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}

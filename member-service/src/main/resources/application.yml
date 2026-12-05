@@ -1,0 +1,31 @@
+server:
+  # Internal service: return validation messages so web-app can show them
+  error:
+    include-message: always
+    include-binding-errors: always
+  port: 8081
+
+spring:
+  application:
+    name: member-service
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/members}
+    username: ${DB_USER:familyhealth}
+    password: ${DB_PASSWORD:familyhealth}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+
+app:
+  seed-sample-data: true
+
+eureka:
+  instance:
+    prefer-ip-address: true
+  client:
+    # Register and refresh quickly so services find each other ~5s after startup (defaults: 40s / 30s)
+    initial-instance-info-replication-interval-seconds: 5
+    registry-fetch-interval-seconds: 5
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}

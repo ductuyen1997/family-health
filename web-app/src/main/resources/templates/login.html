@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head><title>Sign in · Family Health</title></head>
+<body>
+<main class="auth">
+  <div class="card auth-card">
+    <h1>🏡 Family Health</h1>
+    <p class="muted">Sign in to manage your family's health.</p>
+    <div class="flash error" th:if="${param.error}">Invalid email or password.</div>
+    <div class="flash success" th:if="${param.logout}">You have been signed out.</div>
+    <form th:action="@{/login}" method="post" class="stack">
+      <label>Email <input type="email" name="email" required autofocus autocomplete="username"></label>
+      <label>Password <input type="password" name="password" required autocomplete="current-password"></label>
+      <button type="submit" class="btn">Sign in</button>
+    </form>
+    <p class="muted center">No account? <a th:href="@{/register}">Create one</a></p>
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head><title>Settings · Family Health</title></head>
+<body>
+<main>
+  <h1>Settings</h1>
+  <div class="grid two">
+    <section class="card">
+      <h2>Account & notifications</h2>
+      <form method="post" th:action="@{/settings}" class="stack">
+        <label>Email <input th:value="${account.email}" disabled></label>
+        <label>Name <input name="fullName" th:value="${account.fullName}" required maxlength="100"></label>
+        <label class="check"><input type="checkbox" name="notifyByEmail" value="true" th:checked="${account.notifyByEmail}">
+          Send me email reminders (medications, appointments, vaccines)</label>
+        <button type="submit" class="btn">Save</button>
+      </form>
+      <form method="post" th:action="@{/settings/test-email}" class="inline-form">
+        <button type="submit" class="btn secondary">Send a test email</button>
+      </form>
+    </section>
+
+    <section class="card" id="devices">
+      <h2>⌚ Wearables & devices</h2>
+      <p class="small">Devices, phone automations (e.g. iOS Shortcuts, Health Auto Export, Tasker) or scripts can push
+        readings with a device token. Treat the token like a password.</p>
+      <div class="flash success" th:if="${newToken}">
+        <strong>Your new device token</strong> (copy it now, it won't be shown again):
+        <pre class="code" th:text="${newToken}"></pre>
+      </div>
+      <p th:if="${account.hasDeviceToken and newToken == null}">✅ A device token is active.</p>
+      <div class="actions">
+        <form method="post" th:action="@{/settings/device-token}"
+              th:attr="onsubmit=${account.hasDeviceToken} ? 'return confirm(\'Replace the current token? Devices using it will stop syncing.\')' : null">
+          <button type="submit" class="btn" th:text="${account.hasDeviceToken} ? 'Generate new token' : 'Create device token'"></button>
+        </form>
+        <form method="post" th:action="@{/settings/device-token/revoke}" th:if="${account.hasDeviceToken}">
+          <button type="submit" class="btn secondary">Revoke</button>
+        </form>
+      </div>
+      <details>
+        <summary>API example</summary>
+<pre class="code" th:text="|curl -X POST ${ingestUrl} \
+  -H 'Authorization: Bearer YOUR_TOKEN' \
+  -H 'Content-Type: application/json' \
+  -d '{&quot;memberId&quot;: ${members.isEmpty() ? 1 : members[0].id}, &quot;deviceName&quot;: &quot;Apple Watch&quot;,
+       &quot;measurements&quot;: [
+         {&quot;type&quot;: &quot;STEPS&quot;, &quot;value&quot;: 8421, &quot;measuredAt&quot;: &quot;2026-12-04T22:00:00&quot;},
+         {&quot;type&quot;: &quot;HEART_RATE&quot;, &quot;value&quot;: 64},
+         {&quot;type&quot;: &quot;BLOOD_PRESSURE&quot;, &quot;value&quot;: 118, &quot;value2&quot;: 76}
+       ]}'|"></pre>
+        <p class="small">Member ids: <span th:each="m, s : ${members}" th:text="|${m.fullName} = ${m.id}${s.last ? '' : ', '}|"></span></p>
+      </details>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Recent reminders</h2>
+    <p class="muted" th:if="${notificationsUnavailable}">The notification service is not reachable right now.</p>
+    <p class="muted" th:if="${sent.isEmpty() and notificationsUnavailable == null}">No reminders sent yet.</p>
+    <table class="table" th:unless="${sent.isEmpty()}">
+      <thead><tr><th>Sent</th><th>Type</th><th>Subject</th><th>To</th></tr></thead>
+      <tbody>
+      <tr th:each="n : ${sent}">
+        <td th:text="${#temporals.format(n.sentAt, 'd MMM yyyy, HH:mm')}"></td>
+        <td><span class="badge info" th:text="${n.kind}"></span></td>
+        <td th:text="${n.subject}"></td>
+        <td class="muted" th:text="${n.recipient != null} ? ${n.recipient} : '(email off)'"></td>
+      </tr>
+      </tbody>
+    </table>
+  </section>
+</main>
+</body>
+</html>

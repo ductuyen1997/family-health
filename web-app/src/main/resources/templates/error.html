@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="utf-8"><title>Error · Family Health</title><link rel="stylesheet" th:href="@{/css/app.css}"></head>
+<body>
+<div class="container">
+  <div class="card empty">
+    <h1 th:text="${status == 404} ? 'Not found' : 'Something went wrong'">Error</h1>
+    <p class="muted" th:text="${status == 404} ? 'That page or record does not exist.' : 'Please try again.'"></p>
+    <a class="btn" th:href="@{/}">Back to dashboard</a>
+  </div>
+</div>
+</body>
+</html>

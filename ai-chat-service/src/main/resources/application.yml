@@ -1,0 +1,24 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: ai-chat-service
+
+app:
+  claude:
+    # claude-haiku-5-5: cheapest (~40x less than Opus per token), good for record lookups.
+    # Switch to claude-sonnet-5-5 or claude-opus-5-5 for deeper analysis of trends.
+    model: ${CLAUDE_MODEL:claude-haiku-5-5}
+    # low | medium | high | xhigh | max  (higher = more thorough, slower, more tokens)
+    effort: ${CLAUDE_EFFORT:medium}
+
+eureka:
+  instance:
+    prefer-ip-address: true
+  client:
+    # Register and refresh quickly so services find each other ~5s after startup (defaults: 40s / 30s)
+    initial-instance-info-replication-interval-seconds: 5
+    registry-fetch-interval-seconds: 5
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}

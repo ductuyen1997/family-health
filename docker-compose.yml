@@ -1,0 +1,113 @@
+# Build the jars first:  mvn -DskipTests package
+# Then:                  docker compose up --build
+# Open:                  http://localhost:18080  (demo login: demo@familyhealth.local / demo1234)
+#                        http://localhost:8025   (Mailpit: see reminder emails)
+#
+# Host ports can be changed with GATEWAY_PORT, EUREKA_PORT, POSTGRES_PORT, MAILPIT_PORT.
+# Put ANTHROPIC_API_KEY, TZ (your time zone, e.g. TZ=Asia/Ho_Chi_Minh; reminder times use it)
+# and optional SMTP settings in a .env file next to this one.
+
+x-service: &service
+  restart: unless-stopped
+  depends_on:
+    discovery-server: { condition: service_started }
+
+x-db-service: &db-service
+  <<: *service
+  depends_on:
+    postgres: { condition: service_healthy }
+    discovery-server: { condition: service_started }
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: familyhealth
+      POSTGRES_PASSWORD: familyhealth
+    ports: ["${POSTGRES_PORT:-15432}:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U familyhealth"]
+      interval: 5s
+      retries: 10
+
+  # Local SMTP server + web inbox for testing reminder emails. Replace with real SMTP via MAIL_* vars.
+  mailpit:
+    image: axllent/mailpit:latest
+    ports: ["${MAILPIT_PORT:-8025}:8025"]
+
+  discovery-server:
+    build: ./discovery-server
+    environment:
+      TZ: ${TZ:-UTC}
+    ports: ["${EUREKA_PORT:-18761}:8761"]
+
+  user-service:
+    <<: *db-service
+    build: ./user-service
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/users
+      EUREKA_URL: http://discovery-server:8761/eureka
+      TZ: ${TZ:-UTC}
+
+  member-service:
+    <<: *db-service
+    build: ./member-service
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/members
+      EUREKA_URL: http://discovery-server:8761/eureka
+      TZ: ${TZ:-UTC}
+
+  health-record-service:
+    <<: *db-service
+    build: ./health-record-service
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/health_records
+      EUREKA_URL: http://discovery-server:8761/eureka
+      TZ: ${TZ:-UTC}
+
+  notification-service:
+    <<: *db-service
+    build: ./notification-service
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/notifications
+      EUREKA_URL: http://discovery-server:8761/eureka
+      TZ: ${TZ:-UTC}
+      APP_BASE_URL: http://localhost:${GATEWAY_PORT:-18080}
+      MAIL_HOST: ${MAIL_HOST:-mailpit}
+      MAIL_PORT: ${MAIL_PORT:-1025}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_SMTP_AUTH: ${MAIL_SMTP_AUTH:-false}
+      MAIL_STARTTLS: ${MAIL_STARTTLS:-false}
+      MAIL_FROM: ${MAIL_FROM:-Family Health <no-reply@familyhealth.local>}
+
+  ai-chat-service:
+    <<: *service
+    build: ./ai-chat-service
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      CLAUDE_MODEL: ${CLAUDE_MODEL:-claude-haiku-5-5}
+      CLAUDE_EFFORT: ${CLAUDE_EFFORT:-medium}
+      EUREKA_URL: http://discovery-server:8761/eureka
+      TZ: ${TZ:-UTC}
+
+  web-app:
+    <<: *service
+    build: ./web-app
+    environment:
+      EUREKA_URL: http://discovery-server:8761/eureka
+      TZ: ${TZ:-UTC}
+
+  api-gateway:
+    <<: *service
+    build: ./api-gateway
+    ports: ["${GATEWAY_PORT:-18080}:8080"]
+    environment:
+      EUREKA_URL: http://discovery-server:8761/eureka
+      TZ: ${TZ:-UTC}
+
+volumes:
+  pgdata:

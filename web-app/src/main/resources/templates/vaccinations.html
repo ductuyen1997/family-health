@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head><title>Vaccinations · Family Health</title></head>
+<body>
+<main>
+  <div th:replace="~{fragments :: memberHeader(${member}, ${tab})}"></div>
+  <div class="grid two-one">
+    <section class="card">
+      <h2>Vaccinations</h2>
+      <p class="muted" th:if="${items.isEmpty()}">No vaccinations recorded.</p>
+      <table class="table" th:unless="${items.isEmpty()}">
+        <thead><tr><th>Vaccine</th><th>Due</th><th>Given</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+        <tr th:each="v : ${items}">
+          <td><strong th:text="${v.vaccineName}"></strong>
+            <span class="muted" th:if="${v.doseNumber}" th:text="|dose ${v.doseNumber}|"></span>
+            <div class="muted small" th:if="${v.provider}" th:text="${v.provider}"></div></td>
+          <td th:text="${v.dueDate != null} ? ${#temporals.format(v.dueDate, 'd MMM yyyy')} : '—'"></td>
+          <td th:text="${v.dateGiven != null} ? ${#temporals.format(v.dateGiven, 'd MMM yyyy')} : '—'"></td>
+          <td><span class="badge" th:classappend="${v.status == 'COMPLETED'} ? ok : (${v.status == 'OVERDUE'} ? danger : warn)"
+                    th:text="${v.status}"></span></td>
+          <td class="actions-cell">
+            <form th:if="${v.dateGiven == null}" method="post"
+                  th:action="@{/members/{mid}/vaccinations/{id}/given(mid=${member.id},id=${v.id})}"><button class="btn-link">Mark given</button></form>
+            <a th:href="@{/members/{mid}/vaccinations(mid=${member.id},edit=${v.id})}">Edit</a>
+            <form method="post" th:action="@{/members/{mid}/vaccinations/{id}/delete(mid=${member.id},id=${v.id})}"
+                  onsubmit="return confirm('Delete this vaccination?')"><button class="btn-link danger">Delete</button></form>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2 th:text="${form.id == null} ? 'Add vaccination' : 'Edit vaccination'"></h2>
+      <form method="post" th:action="@{/members/{id}/vaccinations(id=${member.id})}" th:object="${form}" class="stack">
+        <input type="hidden" th:field="*{id}">
+        <label>Vaccine * <input th:field="*{vaccineName}" required placeholder="MMR, Influenza, HPV..."></label>
+        <label>Dose number <input type="number" min="1" th:field="*{doseNumber}"></label>
+        <div class="row">
+          <label>Due date <input type="date" th:field="*{dueDate}"></label>
+          <label>Date given <input type="date" th:field="*{dateGiven}"></label>
+        </div>
+        <small class="muted">Leave "Date given" empty for an upcoming dose.</small>
+        <label>Provider / clinic <input th:field="*{provider}"></label>
+        <label class="check"><input type="checkbox" th:field="*{remindersEnabled}"> Email me 7 days before and on the due date</label>
+        <label>Notes <textarea th:field="*{notes}" rows="2"></textarea></label>
+        <div class="actions">
+          <button type="submit" class="btn">Save</button>
+          <a class="btn secondary" th:if="${form.id != null}" th:href="@{/members/{id}/vaccinations(id=${member.id})}">Cancel</a>
+        </div>
+      </form>
+    </section>
+  </div>
+</main>
+</body>
+</html>

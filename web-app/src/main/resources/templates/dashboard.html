@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head><title>Dashboard · Family Health</title></head>
+<body>
+<main>
+  <div class="page-head">
+    <h1>Your family</h1>
+    <a class="btn" th:href="@{/members/new}">+ Add family member</a>
+  </div>
+
+  <div class="empty card" th:if="${cards.isEmpty()}">
+    <p>No family members yet.</p>
+    <a class="btn" th:href="@{/members/new}">Add your first family member</a>
+  </div>
+
+  <div class="grid cards">
+    <a class="card member-card" th:each="c : ${cards}" th:href="@{/members/{id}(id=${c.member.id})}">
+      <div class="member-card-head">
+        <div class="avatar" th:text="${c.member.initials}">AN</div>
+        <div>
+          <strong th:text="${c.member.fullName}">Name</strong>
+          <div class="muted small">
+            <span th:text="${#strings.capitalize(#strings.toLowerCase(c.member.relationship))}"></span>
+            <span th:if="${c.member.age != null}" th:text="|· ${c.member.age} y|"></span>
+          </div>
+        </div>
+      </div>
+      <div class="chips">
+        <div class="chip" th:each="t : ${cardMetrics}" th:with="m=${c.latest.get(t.name)}">
+          <span class="chip-label" th:text="|${t.icon} ${t.label}|"></span>
+          <span class="chip-value" th:text="${m != null} ? ${m.display} : '—'"></span>
+        </div>
+      </div>
+      <div class="allergy small" th:if="${!#strings.isEmpty(c.member.allergies)}" th:text="|⚠ ${c.member.allergies}|"></div>
+    </a>
+  </div>
+
+  <div class="grid three">
+    <section class="card">
+      <h2>📅 Upcoming appointments</h2>
+      <p class="muted" th:if="${appointments.isEmpty()}">Nothing in the next 30 days.</p>
+      <ul class="list">
+        <li th:each="i : ${appointments}">
+          <strong th:text="${#temporals.format(i.item.scheduledAt, 'EEE d MMM, HH:mm')}"></strong>
+          <div><span th:text="${i.member.fullName}"></span> · <span th:text="${i.item.doctorName}"></span>
+            <span class="muted" th:if="${i.item.specialty}" th:text="|(${i.item.specialty})|"></span></div>
+        </li>
+      </ul>
+    </section>
+    <section class="card">
+      <h2>💉 Vaccines due</h2>
+      <p class="muted" th:if="${vaccines.isEmpty()}">Nothing due in the next 60 days.</p>
+      <ul class="list">
+        <li th:each="i : ${vaccines}">
+          <span class="badge" th:classappend="${i.item.status == 'OVERDUE'} ? danger : warn" th:text="${i.item.status}"></span>
+          <strong th:text="${i.item.vaccineName}"></strong>
+          <span class="muted" th:if="${i.item.doseNumber}" th:text="|dose ${i.item.doseNumber}|"></span>
+          <div><span th:text="${i.member.fullName}"></span> · due <span th:text="${#temporals.format(i.item.dueDate, 'd MMM yyyy')}"></span></div>
+        </li>
+      </ul>
+    </section>
+    <section class="card">
+      <h2>💊 Daily medication reminders</h2>
+      <p class="muted" th:if="${medReminders.isEmpty()}">No medication reminders set.</p>
+      <ul class="list">
+        <li th:each="i : ${medReminders}">
+          <strong th:text="${i.item.name}"></strong> <span class="muted" th:text="${i.item.dosage}"></span>
+          <div><span th:text="${i.member.fullName}"></span> · ⏰ <span th:text="${i.item.reminderTimes}"></span></div>
+        </li>
+      </ul>
+    </section>
+  </div>
+</main>
+</body>
+</html>

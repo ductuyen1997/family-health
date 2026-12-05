@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head><title>Import · Family Health</title></head>
+<body>
+<main>
+  <h1>Import health data</h1>
+  <div class="grid two">
+    <section class="card">
+      <h2>Upload a CSV file</h2>
+      <p class="muted" th:if="${members.isEmpty()}">Add a family member first.</p>
+      <form th:unless="${members.isEmpty()}" method="post" th:action="@{/import}" enctype="multipart/form-data" class="stack">
+        <label>Family member
+          <select name="memberId" required>
+            <option th:each="m : ${members}" th:value="${m.id}" th:text="${m.fullName}"></option>
+          </select></label>
+        <label>CSV file <input type="file" name="file" accept=".csv,text/csv" required></label>
+        <button type="submit" class="btn">Import</button>
+      </form>
+      <p class="muted small">If any row is invalid, nothing is imported and the error tells you which line to fix.</p>
+    </section>
+    <section class="card">
+      <h2>File format</h2>
+      <p>One reading per line, with this header:</p>
+      <pre class="code" th:text="${header}"></pre>
+      <p>Example:</p>
+<pre class="code">measured_at,type,value,value2,unit,device
+2026-12-01 07:30,WEIGHT,72.4,,kg,Withings scale
+2026-12-01 07:32,BLOOD_PRESSURE,121,79,mmHg,Omron
+2026-12-01,STEPS,9342,,,Fitbit
+2026-12-01,SLEEP,7.2,,hours,Fitbit
+2026-12-01 08:00,BLOOD_GLUCOSE,94,,mg/dL,</pre>
+      <ul class="small">
+        <li><strong>type</strong>: <span th:each="t, s : ${metricTypes}" th:text="${t.name} + (${s.last} ? '' : ', ')"></span></li>
+        <li><strong>value2</strong>: diastolic, only for BLOOD_PRESSURE</li>
+        <li><strong>unit</strong> and <strong>device</strong> are optional; the default unit is used if empty</li>
+        <li>Dates: <code>2026-12-01</code>, <code>2026-12-01 07:30</code> or <code>2026-12-01T07:30</code></li>
+      </ul>
+      <p class="small">To sync a wearable automatically instead, create a device token in <a th:href="@{/settings#devices}">Settings</a>.</p>
+    </section>
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,6 @@
+# Run without Docker/Postgres: --spring.profiles.active=local
+spring:
+  datasource:
+    url: jdbc:h2:mem:users;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
