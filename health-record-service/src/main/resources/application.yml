@@ -18,6 +18,14 @@ spring:
     open-in-view: false
 
 app:
+  # Signs/verifies the JWTs services use to call each other. Same value on every service (env JWT_SECRET, >= 32 bytes).
+  jwt:
+    secret: ${JWT_SECRET:}
+    # Only callable with a service token (not one acting for an account)
+    service-paths:
+      - /api/medications/with-reminders
+      - /api/appointments/reminder-window
+      - /api/vaccinations/due
   seed-sample-data: true
 
 eureka:

@@ -13,14 +13,17 @@ import java.util.List;
 public class MedicationController {
 
     private final MedicationRepository repository;
+    private final MemberAccess access;
 
-    public MedicationController(MedicationRepository repository) {
+    public MedicationController(MedicationRepository repository, MemberAccess access) {
         this.repository = repository;
+        this.access = access;
     }
 
     @GetMapping
     public List<Medication> list(@RequestParam Long memberId,
                                  @RequestParam(defaultValue = "false") boolean activeOnly) {
+        access.check(memberId);
         return repository.findByMemberIdOrderByStartDateDesc(memberId).stream()
                 .filter(m -> !activeOnly || m.isActive())
                 .toList();
@@ -34,12 +37,14 @@ public class MedicationController {
 
     @GetMapping("/{id}")
     public Medication get(@PathVariable Long id) {
-        return repository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        Medication found = repository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        return access.owned(found, found.getMemberId());
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public Medication create(@Valid @RequestBody Medication medication) {
+        access.check(medication.getMemberId());
         medication.setId(null);
         return repository.save(medication);
     }
@@ -54,6 +59,7 @@ public class MedicationController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
+        get(id); // 404 if missing or not the caller's
         repository.deleteById(id);
         return ResponseEntity.noContent().build();
     }

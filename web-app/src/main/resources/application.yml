@@ -17,6 +17,11 @@ spring:
       max-file-size: 5MB
       max-request-size: 5MB
 
+app:
+  # Signs/verifies the JWTs services use to call each other. Same value on every service (env JWT_SECRET, >= 32 bytes).
+  jwt:
+    secret: ${JWT_SECRET:}
+
 eureka:
   instance:
     prefer-ip-address: true

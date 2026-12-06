@@ -4,7 +4,7 @@
 #                        http://localhost:8025   (Mailpit: see reminder emails)
 #
 # Host ports can be changed with GATEWAY_PORT, EUREKA_PORT, POSTGRES_PORT, MAILPIT_PORT.
-# Put ANTHROPIC_API_KEY, TZ (your time zone, e.g. TZ=Asia/Ho_Chi_Minh; reminder times use it)
+# Put JWT_SECRET (required), ANTHROPIC_API_KEY, TZ (your time zone, e.g. TZ=Asia/Ho_Chi_Minh; reminder times use it)
 # and optional SMTP settings in a .env file next to this one.
 
 x-service: &service
@@ -48,6 +48,7 @@ services:
     <<: *db-service
     build: ./user-service
     environment:
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env (openssl rand -base64 48)}
       DB_URL: jdbc:postgresql://postgres:5432/users
       EUREKA_URL: http://discovery-server:8761/eureka
       TZ: ${TZ:-UTC}
@@ -56,6 +57,7 @@ services:
     <<: *db-service
     build: ./member-service
     environment:
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env (openssl rand -base64 48)}
       DB_URL: jdbc:postgresql://postgres:5432/members
       EUREKA_URL: http://discovery-server:8761/eureka
       TZ: ${TZ:-UTC}
@@ -64,6 +66,7 @@ services:
     <<: *db-service
     build: ./health-record-service
     environment:
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env (openssl rand -base64 48)}
       DB_URL: jdbc:postgresql://postgres:5432/health_records
       EUREKA_URL: http://discovery-server:8761/eureka
       TZ: ${TZ:-UTC}
@@ -72,6 +75,7 @@ services:
     <<: *db-service
     build: ./notification-service
     environment:
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env (openssl rand -base64 48)}
       DB_URL: jdbc:postgresql://postgres:5432/notifications
       EUREKA_URL: http://discovery-server:8761/eureka
       TZ: ${TZ:-UTC}
@@ -88,6 +92,7 @@ services:
     <<: *service
     build: ./ai-chat-service
     environment:
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env (openssl rand -base64 48)}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       CLAUDE_MODEL: ${CLAUDE_MODEL:-claude-haiku-5-5}
       CLAUDE_EFFORT: ${CLAUDE_EFFORT:-medium}
@@ -98,6 +103,7 @@ services:
     <<: *service
     build: ./web-app
     environment:
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env (openssl rand -base64 48)}
       EUREKA_URL: http://discovery-server:8761/eureka
       TZ: ${TZ:-UTC}
 

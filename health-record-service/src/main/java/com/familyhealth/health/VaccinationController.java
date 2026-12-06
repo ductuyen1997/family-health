@@ -15,14 +15,17 @@ import java.util.List;
 public class VaccinationController {
 
     private final VaccinationRepository repository;
+    private final MemberAccess access;
 
-    public VaccinationController(VaccinationRepository repository) {
+    public VaccinationController(VaccinationRepository repository, MemberAccess access) {
         this.repository = repository;
+        this.access = access;
     }
 
     @GetMapping
     public List<Vaccination> list(@RequestParam Long memberId,
                                   @RequestParam(defaultValue = "false") boolean pendingOnly) {
+        access.check(memberId);
         return repository.findByMemberIdOrderByDueDateAsc(memberId).stream()
                 .filter(v -> !pendingOnly || v.getDateGiven() == null)
                 .toList();
@@ -37,12 +40,14 @@ public class VaccinationController {
 
     @GetMapping("/{id}")
     public Vaccination get(@PathVariable Long id) {
-        return repository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        Vaccination found = repository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        return access.owned(found, found.getMemberId());
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public Vaccination create(@Valid @RequestBody Vaccination vaccination) {
+        access.check(vaccination.getMemberId());
         vaccination.setId(null);
         return repository.save(vaccination);
     }
@@ -57,6 +62,7 @@ public class VaccinationController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
+        get(id); // 404 if missing or not the caller's
         repository.deleteById(id);
         return ResponseEntity.noContent().build();
     }

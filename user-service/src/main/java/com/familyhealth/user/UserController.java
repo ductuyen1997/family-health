@@ -1,5 +1,6 @@
 package com.familyhealth.user;
 
+import com.familyhealth.security.InternalCaller;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -19,7 +20,9 @@ import java.util.HexFormat;
 
 /**
  * Internal API used by web-app (login/register/settings) and notification-service (email lookup).
- * Not routed through the gateway; password hashes never leave this service.
+ * Not routed through the gateway; password hashes never leave this service. Requires an internal JWT:
+ * register/authenticate/device-token resolve need a service token (see app.jwt.service-paths), and an
+ * account token can only read or change its own account.
  */
 @RestController
 @RequestMapping("/internal/users")
@@ -47,10 +50,12 @@ public class UserController {
 
     private final UserAccountRepository repository;
     private final PasswordEncoder passwordEncoder;
+    private final InternalCaller caller;
 
-    public UserController(UserAccountRepository repository, PasswordEncoder passwordEncoder) {
+    public UserController(UserAccountRepository repository, PasswordEncoder passwordEncoder, InternalCaller caller) {
         this.repository = repository;
         this.passwordEncoder = passwordEncoder;
+        this.caller = caller;
     }
 
     @PostMapping("/register")
@@ -114,6 +119,7 @@ public class UserController {
     }
 
     private UserAccount find(Long id) {
+        caller.requireAccount(id);
         return repository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User " + id + " not found"));
     }

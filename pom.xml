@@ -18,6 +18,7 @@
     <name>Family Health</name>
 
     <modules>
+        <module>common-security</module>
         <module>discovery-server</module>
         <module>api-gateway</module>
         <module>member-service</module>
@@ -42,6 +43,11 @@
                 <version>${spring-cloud.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>com.familyhealth</groupId>
+                <artifactId>common-security</artifactId>
+                <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>com.anthropic</groupId>

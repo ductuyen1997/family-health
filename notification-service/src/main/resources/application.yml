@@ -26,6 +26,9 @@ spring:
       mail.smtp.timeout: 10000
 
 app:
+  # Signs/verifies the JWTs services use to call each other. Same value on every service (env JWT_SECRET, >= 32 bytes).
+  jwt:
+    secret: ${JWT_SECRET:}
   base-url: ${APP_BASE_URL:http://localhost:8080}
   # Time zone that medication reminder times are interpreted in (default: server time zone)
   timezone: ${APP_TIMEZONE:}

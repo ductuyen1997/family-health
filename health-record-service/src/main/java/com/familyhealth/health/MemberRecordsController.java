@@ -14,9 +14,12 @@ public class MemberRecordsController {
     private final VitalSignRepository vitals;
     private final AppointmentRepository appointments;
     private final VaccinationRepository vaccinations;
+    private final MemberAccess access;
 
     public MemberRecordsController(MedicationRepository medications, VitalSignRepository vitals,
-                                   AppointmentRepository appointments, VaccinationRepository vaccinations) {
+                                   AppointmentRepository appointments, VaccinationRepository vaccinations,
+                                   MemberAccess access) {
+        this.access = access;
         this.medications = medications;
         this.vitals = vitals;
         this.appointments = appointments;
@@ -26,6 +29,7 @@ public class MemberRecordsController {
     @DeleteMapping("/api/records/member/{memberId}")
     @Transactional
     public ResponseEntity<Void> deleteAll(@PathVariable Long memberId) {
+        access.check(memberId);
         medications.deleteByMemberId(memberId);
         vitals.deleteByMemberId(memberId);
         appointments.deleteByMemberId(memberId);

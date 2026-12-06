@@ -2,6 +2,7 @@ package com.familyhealth.chat;
 
 import com.anthropic.errors.AnthropicException;
 import com.anthropic.errors.RateLimitException;
+import com.familyhealth.security.InternalCaller;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -15,26 +16,33 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/chat")
-/** Internal API: called by web-app, which supplies the logged-in user's accountId. */
+/**
+ * Internal API called by web-app with an account token. The token's account must match accountId, and it is
+ * forwarded on the tool calls to member-service and health-record-service.
+ */
 public class ChatController {
 
     private static final Logger log = LoggerFactory.getLogger(ChatController.class);
 
     private final ChatService chatService;
+    private final InternalCaller caller;
 
-    public ChatController(ChatService chatService) {
+    public ChatController(ChatService chatService, InternalCaller caller) {
         this.chatService = chatService;
+        this.caller = caller;
     }
 
     public record ChatRequest(@NotNull Long accountId, String conversationId, @NotBlank @Size(max = 8000) String message) {}
 
     @PostMapping
     public ChatService.ChatResult chat(@Valid @RequestBody ChatRequest request) {
+        caller.requireAccount(request.accountId());
         return chatService.chat(request.accountId(), request.conversationId(), request.message());
     }
 
     @DeleteMapping("/{conversationId}")
     public ResponseEntity<Void> reset(@PathVariable String conversationId, @RequestParam Long accountId) {
+        caller.requireAccount(accountId);
         chatService.reset(accountId, conversationId);
         return ResponseEntity.noContent().build();
     }

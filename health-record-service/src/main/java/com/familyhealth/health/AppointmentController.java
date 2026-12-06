@@ -15,14 +15,17 @@ import java.util.List;
 public class AppointmentController {
 
     private final AppointmentRepository repository;
+    private final MemberAccess access;
 
-    public AppointmentController(AppointmentRepository repository) {
+    public AppointmentController(AppointmentRepository repository, MemberAccess access) {
         this.repository = repository;
+        this.access = access;
     }
 
     @GetMapping
     public List<Appointment> list(@RequestParam Long memberId,
                                   @RequestParam(defaultValue = "false") boolean upcomingOnly) {
+        access.check(memberId);
         return upcomingOnly
                 ? repository.findByMemberIdAndScheduledAtAfterOrderByScheduledAtAsc(memberId, LocalDateTime.now())
                 : repository.findByMemberIdOrderByScheduledAtDesc(memberId);
@@ -37,12 +40,14 @@ public class AppointmentController {
 
     @GetMapping("/{id}")
     public Appointment get(@PathVariable Long id) {
-        return repository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        Appointment found = repository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        return access.owned(found, found.getMemberId());
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public Appointment create(@Valid @RequestBody Appointment appointment) {
+        access.check(appointment.getMemberId());
         appointment.setId(null);
         return repository.save(appointment);
     }
@@ -57,6 +62,7 @@ public class AppointmentController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
+        get(id); // 404 if missing or not the caller's
         repository.deleteById(id);
         return ResponseEntity.noContent().build();
     }

@@ -1,5 +1,6 @@
 package com.familyhealth.notification;
 
+import com.familyhealth.security.InternalJwtInterceptor;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.cloud.client.loadbalancer.LoadBalanced;
@@ -17,7 +18,8 @@ public class NotificationServiceApplication {
 
     @Bean
     @LoadBalanced
-    RestClient.Builder loadBalancedRestClientBuilder() {
-        return RestClient.builder();
+    RestClient.Builder loadBalancedRestClientBuilder(InternalJwtInterceptor internalJwt) {
+        // Every call to another service carries an internal JWT
+        return RestClient.builder().requestInterceptor(internalJwt);
     }
 }

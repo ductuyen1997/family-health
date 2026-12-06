@@ -19,10 +19,12 @@ import java.util.stream.Collectors;
 public class VitalSignController {
 
     private final VitalSignRepository repository;
+    private final MemberAccess access;
     private final Validator validator;
 
-    public VitalSignController(VitalSignRepository repository, Validator validator) {
+    public VitalSignController(VitalSignRepository repository, Validator validator, MemberAccess access) {
         this.repository = repository;
+        this.access = access;
         this.validator = validator;
     }
 
@@ -32,6 +34,7 @@ public class VitalSignController {
                                 @RequestParam(required = false) String type,
                                 @RequestParam(required = false) Integer days,
                                 @RequestParam(defaultValue = "100") int limit) {
+        access.check(memberId);
         PageRequest page = PageRequest.of(0, Math.min(Math.max(limit, 1), 1000));
         if (type == null || type.isBlank() || "ALL".equalsIgnoreCase(type)) {
             return repository.findByMemberIdOrderByMeasuredAtDesc(memberId, page);
@@ -46,6 +49,7 @@ public class VitalSignController {
     /** Latest reading of each metric type for a member. */
     @GetMapping("/latest")
     public List<VitalSign> latest(@RequestParam Long memberId) {
+        access.check(memberId);
         return Arrays.stream(MetricType.values())
                 .map(t -> repository.findFirstByMemberIdAndTypeOrderByMeasuredAtDesc(memberId, t))
                 .flatMap(Optional::stream)
@@ -54,12 +58,14 @@ public class VitalSignController {
 
     @GetMapping("/{id}")
     public VitalSign get(@PathVariable Long id) {
-        return repository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        VitalSign found = repository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        return access.owned(found, found.getMemberId());
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public VitalSign create(@Valid @RequestBody VitalSign vitalSign) {
+        access.check(vitalSign.getMemberId());
         return repository.save(prepare(vitalSign));
     }
 
@@ -69,6 +75,7 @@ public class VitalSignController {
     @Transactional
     public Map<String, Integer> createBatch(@RequestBody List<VitalSign> vitalSigns) {
         if (vitalSigns.size() > 5000) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Max 5000 readings per batch");
+        access.checkAll(vitalSigns.stream().map(VitalSign::getMemberId).toList());
         for (int i = 0; i < vitalSigns.size(); i++) {
             Set<ConstraintViolation<VitalSign>> violations = validator.validate(vitalSigns.get(i));
             if (!violations.isEmpty()) {
@@ -83,6 +90,7 @@ public class VitalSignController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
+        get(id); // 404 if missing or not the caller's
         repository.deleteById(id);
         return ResponseEntity.noContent().build();
     }

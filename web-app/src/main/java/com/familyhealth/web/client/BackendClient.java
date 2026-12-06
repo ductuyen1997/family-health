@@ -1,5 +1,6 @@
 package com.familyhealth.web.client;
 
+import com.familyhealth.security.CallContext;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.core.ParameterizedTypeReference;
@@ -13,8 +14,9 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
- * Calls the backend microservices (resolved through Eureka). These services trust their callers,
- * so every method that takes an id must only be called after {@code FamilyAccess} checked ownership.
+ * Calls the backend microservices (resolved through Eureka). Each call carries an internal JWT (see
+ * common-security): an account token for the logged-in user, so the services reject other accounts' data
+ * themselves. {@code FamilyAccess} still checks ownership first to give clean 404s.
  */
 @Component
 public class BackendClient {
@@ -38,15 +40,15 @@ public class BackendClient {
     // ---------- users ----------
 
     public Views.User register(String email, String password, String fullName) {
-        return call(() -> users.post().uri("/internal/users/register")
+        return call(() -> CallContext.asService(() -> users.post().uri("/internal/users/register")
                 .body(Map.of("email", email, "password", password, "fullName", fullName))
-                .retrieve().body(Views.User.class));
+                .retrieve().body(Views.User.class)));
     }
 
     public Views.User authenticate(String email, String password) {
-        return call(() -> users.post().uri("/internal/users/authenticate")
+        return call(() -> CallContext.asService(() -> users.post().uri("/internal/users/authenticate")
                 .body(Map.of("email", email, "password", password))
-                .retrieve().body(Views.User.class));
+                .retrieve().body(Views.User.class)));
     }
 
     public Views.User user(long id) {
@@ -69,8 +71,8 @@ public class BackendClient {
     }
 
     public Views.User resolveDeviceToken(String token) {
-        return call(() -> users.post().uri("/internal/users/device-token/resolve")
-                .body(Map.of("token", token)).retrieve().body(Views.User.class));
+        return call(() -> CallContext.asService(() -> users.post().uri("/internal/users/device-token/resolve")
+                .body(Map.of("token", token)).retrieve().body(Views.User.class)));
     }
 
     // ---------- members ----------

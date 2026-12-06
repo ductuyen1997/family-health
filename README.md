@@ -24,6 +24,8 @@ that answers questions from your records.
 
 Only the gateway is public. It routes everything to **web-app**, which handles login and checks that
 every member and record belongs to the signed-in account before calling the internal services.
+Every call between services carries a short-lived JWT, and each service enforces it too (see
+[Service-to-service JWT](#service-to-service-jwt)).
 
 ## Features
 
@@ -41,7 +43,7 @@ every member and record belongs to the signed-in account before calling the inte
 
 ```bash
 mvn -DskipTests package
-cp .env.example .env        # then edit: ANTHROPIC_API_KEY, TZ, optional SMTP
+cp .env.example .env        # then edit: JWT_SECRET (required), ANTHROPIC_API_KEY, TZ, optional SMTP
 docker compose up --build
 ```
 
@@ -61,7 +63,7 @@ Host ports are 18080/18761/15432 to avoid clashing with common local services; c
 
 ```bash
 mvn -DskipTests package
-export EUREKA_URL=http://localhost:18761/eureka ANTHROPIC_API_KEY=sk-ant-...
+export EUREKA_URL=http://localhost:18761/eureka ANTHROPIC_API_KEY=sk-ant-... JWT_SECRET="$(openssl rand -base64 48)"
 SERVER_PORT=18761 java -jar discovery-server/target/discovery-server-0.1.0-SNAPSHOT.jar &
 for s in user-service member-service health-record-service notification-service ai-chat-service web-app; do
   java -jar $s/target/$s-0.1.0-SNAPSHOT.jar --spring.profiles.active=local &
@@ -125,16 +127,44 @@ The records Claude looks up are sent to the Anthropic API to produce the answer.
 | `CLAUDE_MODEL` | `claude-haiku-5-5` | Cheapest. `claude-sonnet-5-5` / `claude-opus-5-5` reason better about trends, at higher cost |
 | `CLAUDE_EFFORT` | `medium` | `low` = faster/cheaper, `high` = more thorough |
 
+## Service-to-service JWT
+
+The internal services no longer trust whoever calls them. The shared `common-security` module makes every
+call between services carry `Authorization: Bearer <JWT>`, signed with HS256 using `JWT_SECRET` (the same
+value on every service; startup fails if it is missing or shorter than 32 bytes). Tokens are minted per
+request and expire after 2 minutes (`app.jwt.ttl`); audience `family-health-internal`.
+
+| Token | `sub` | `scope` | Used for |
+|---|---|---|---|
+| Account | account id | `account` | Everything web-app does for the signed-in user; ingest API calls for the device token's account |
+| Service | calling service | `service` | Login, registration, device-token lookup, scheduled reminders |
+
+- An **account token only reaches its own data**: member-service returns 404 for another account's member
+  and 403 for another `accountId`; user-service, notification-service and ai-chat-service reject another
+  account id with 403; health-record-service asks member-service (with the same token) whether the member
+  is the caller's before reading or changing records.
+- Tokens are **forwarded**: ai-chat-service's tool calls and health-record-service's member checks reuse
+  the account of the incoming token.
+- **Service-only endpoints** (`app.jwt.service-paths`): user-service register/authenticate/device-token
+  resolve, and health-record-service's cross-account reminder queries.
+- No token or a bad token gets 401. `/actuator/health` stays open.
+- web-app's browser login is unchanged (session cookie); the gateway does not accept or forward these JWTs.
+
+To act explicitly for an account or as the service in code, wrap the calls in `CallContext.asAccount(id, ...)`
+or `CallContext.asService(...)`.
+
 ## Tests
 
 `mvn test` runs the unit and web tests, including the ownership checks (one account can't read or change
-another account's data), CSV parsing, reminder scheduling and the AI tool scoping.
+another account's data), CSV parsing, reminder scheduling, the AI tool scoping, and the internal JWT
+(signature/audience/expiry checks, and services rejecting missing tokens or other accounts' data).
 
 ## Before storing real health data
 
 - Serve it over **HTTPS** (put a TLS-terminating proxy in front of the gateway).
 - Use **database migrations** (Flyway/Liquibase) instead of `ddl-auto: update`, and back up Postgres.
-- Internal services trust their callers and rely on not being exposed; keep them off the public network
-  (in Docker only the gateway, Eureka, Postgres and Mailpit ports are published — drop the last three in production).
+- Internal services require a JWT signed with `JWT_SECRET`; keep that secret out of git and still keep the
+  services off the public network (in Docker only the gateway, Eureka, Postgres and Mailpit ports are
+  published — drop the last three in production). Anyone with the secret can act for any account.
 - Not included yet: password reset / email verification, login rate limiting, sharing a family between
   several accounts, persistent AI chat history.

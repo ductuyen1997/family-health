@@ -1,5 +1,6 @@
 package com.familyhealth.web.controller;
 
+import com.familyhealth.security.CallContext;
 import com.familyhealth.web.client.BackendClient;
 import com.familyhealth.web.client.BackendException;
 import com.familyhealth.web.client.Member;
@@ -45,6 +46,11 @@ public class IngestApiController {
         } catch (BackendException e) {
             return error(HttpStatus.UNAUTHORIZED, "Invalid device token");
         }
+        // The device token identifies the account: backend calls below act for it
+        return CallContext.asAccount(user.id(), () -> ingest(user, request));
+    }
+
+    private ResponseEntity<Map<String, Object>> ingest(Views.User user, IngestRequest request) {
         if (request.memberId() == null || request.measurements() == null || request.measurements().isEmpty()) {
             return error(HttpStatus.BAD_REQUEST, "memberId and a non-empty measurements list are required");
         }

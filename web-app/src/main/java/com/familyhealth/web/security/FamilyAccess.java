@@ -8,8 +8,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * Ownership checks. The backend services trust their callers, so every member or record id that
- * comes from a request must pass through here before it is used.
+ * Ownership checks for ids that come from a request. The backend services also enforce ownership from the
+ * internal JWT; checking here first keeps the web responses consistent (404) and avoids partial changes.
  */
 @Component
 public class FamilyAccess {

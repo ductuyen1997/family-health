@@ -1,5 +1,6 @@
 package com.familyhealth.notification;
 
+import com.familyhealth.security.InternalCaller;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -13,8 +14,11 @@ class NotificationController {
     private final SentNotificationRepository sentLog;
     private final ServiceClients clients;
     private final EmailSender emailSender;
+    private final InternalCaller caller;
 
-    NotificationController(SentNotificationRepository sentLog, ServiceClients clients, EmailSender emailSender) {
+    NotificationController(SentNotificationRepository sentLog, ServiceClients clients, EmailSender emailSender,
+                           InternalCaller caller) {
+        this.caller = caller;
         this.sentLog = sentLog;
         this.clients = clients;
         this.emailSender = emailSender;
@@ -22,11 +26,13 @@ class NotificationController {
 
     @GetMapping
     List<SentNotification> recent(@RequestParam Long accountId) {
+        caller.requireAccount(accountId);
         return sentLog.findTop50ByAccountIdOrderBySentAtDesc(accountId);
     }
 
     @PostMapping("/test")
     Map<String, String> sendTest(@RequestParam Long accountId) {
+        caller.requireAccount(accountId);
         Dtos.User user = clients.user(accountId);
         emailSender.send(user.email(), user.fullName(), "Test email",
                 "Email reminders are working. You'll get reminders for medications, appointments (24 hours before) "
